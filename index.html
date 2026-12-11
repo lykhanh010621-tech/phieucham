@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Phiếu chấm đầu vào</title>
+<title>Turtle Learn · Hệ thống giáo viên</title>
 <meta name="description" content="Phiếu chấm bài kiểm tra đầu vào 5 kỹ năng Nghe, Nói, Đọc, Viết, Dịch cho học viên tiếng Trung YCT và HSK. Giáo viên tích đúng/sai hoặc chấm 0–1–2 điểm từng câu rồi gửi phiếu; quản lý chuyên môn nhận tất cả phiếu đã gửi, xem điểm tổng hợp 80/20, đề xuất xếp lớp và xuất phiếu báo cáo PDF cho phụ huynh.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@500;700&display=swap" rel="stylesheet">
@@ -56,10 +56,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .prog a.done span{color:var(--c);font-weight:700}
 </style>
 <header class="top">
-  <div class="brand"><div class="lg"><img id="logo" alt=""><em>Turtle Learn</em></div><div class="tt"><b>Phiếu chấm đầu vào</b></div></div>
+  <div class="brand"><div class="lg"><img id="logo" alt=""><em>Turtle Learn</em></div><div class="tt"><b>Hệ thống giáo viên</b></div></div>
   <div class="who" id="who" hidden><span id="whoMail"></span><button class="mini" id="pwBtn" type="button" hidden>Đổi mật khẩu</button><button class="mini" id="outBtn" type="button">Đăng xuất</button></div>
   <nav class="roles" id="roles" role="tablist" hidden>
-    <button role="tab" id="rT" aria-selected="true" type="button">Chấm điểm</button>
+    <button role="tab" id="rT" aria-selected="true" type="button">Chấm đầu vào</button>
+    <button role="tab" id="rS" aria-selected="false" type="button">Tổng kết buổi học</button>
     <button role="tab" id="rM" aria-selected="false" type="button">Quản lý báo cáo <span id="cnt"></span></button>
   </nav>
 </header>
@@ -94,7 +95,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .acc ul{list-style:none;margin:10px 0 0;padding:0}
 .acc form{display:flex;gap:8px;margin-top:10px}.acc form input{flex:1}
 </style>
-<div class="gate" id="gate"><div class="box"><img id="gLogo" alt="Turtle Learn"><h1>Phiếu chấm đầu vào</h1><p>Chọn một trong hai cách đăng nhập</p>
+<div class="gate" id="gate"><div class="box"><img id="gLogo" alt="Turtle Learn"><h1>Hệ thống giáo viên</h1><p>Chọn một trong hai cách đăng nhập</p>
 <button class="btn gbtn" id="gBtn" type="button"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Đăng nhập bằng Google</button>
 <div class="or"><span>hoặc dùng tài khoản được cấp</span></div>
 <form id="pwForm"><input id="lgMail" type="email" autocomplete="username" placeholder="Email đăng nhập" aria-label="Email đăng nhập" required><input id="lgPw" type="password" autocomplete="current-password" placeholder="Mật khẩu" aria-label="Mật khẩu" required><button class="btn" id="inBtn" type="submit">Đăng nhập</button></form>
@@ -260,6 +261,7 @@ body.ro #delBtn,body.ro .acc{display:none!important}
 #paper .empty{color:#9ca3af;font-style:italic}
 </style>
 
+<main id="summaryView" hidden><iframe id="sumFrame" title="Tổng kết buổi học" allow="clipboard-write" style="display:block;width:100%;height:calc(100dvh - var(--hh,72px));border:0"></iframe></main>
 <main id="managerView" class="mv" hidden>
   <section class="side">
     <div class="panel">
@@ -594,12 +596,14 @@ $('pdfBtn').addEventListener('click', async()=>{
 
 /* ---------- roles ---------- */
 function setRole(r){
-  document.body.dataset.role=r; $('prog').hidden = r!=='teacher'; $('teacherView').hidden = r!=='teacher'; $('managerView').hidden = r!=='manager';
-  $('rT').setAttribute('aria-selected', r==='teacher'); $('rM').setAttribute('aria-selected', r==='manager');
-  if (r==='manager') location.hash='quan-ly'; else if (location.hash) history.replaceState(null,'',location.pathname+location.search);
+  document.body.dataset.role=r; $('prog').hidden = r!=='teacher'; $('teacherView').hidden = r!=='teacher'; $('managerView').hidden = r!=='manager'; $('summaryView').hidden = r!=='summary';
+  $('rT').setAttribute('aria-selected', r==='teacher'); $('rM').setAttribute('aria-selected', r==='manager'); $('rS').setAttribute('aria-selected', r==='summary');
+  if (r==='summary'){ if(!$('sumFrame').src) $('sumFrame').src='tong-ket.html'; document.documentElement.style.setProperty('--hh', document.querySelector('.top').offsetHeight+'px'); }
+  if (r==='manager') location.hash='quan-ly'; else if (r==='summary') location.hash='tong-ket'; else if (location.hash) history.replaceState(null,'',location.pathname+location.search);
   if (r==='manager') fitPaper();
 }
 $('rT').addEventListener('click', ()=>setRole('teacher'));
+$('rS').addEventListener('click', ()=>setRole('summary'));
 $('rM').addEventListener('click', ()=>setRole('manager'));
 
 fillInputs(); sheetAll();
@@ -647,8 +651,8 @@ else {
     $('gate').hidden=true; $('who').hidden=false; $('whoMail').textContent=mail; $('pwBtn').hidden = !u.providerData.some(p=>p.providerId==='password');
     if (!isSale) unsubs.push(onSnapshot(query(collection(fdb,'reports'), where('by','==',u.uid)), snap=>{ mine.clear(); for (const d of snap.docs) mine.set(d.id, Object.assign({id:d.id}, d.data())); renderMine(); }, ()=>{}));
     if (isSale){ $('roles').hidden=true; startManager(); setRole('manager'); }
-    else if (isMgr){ $('roles').hidden=false; startManager(); if (location.hash==='#quan-ly') setRole('manager'); }
-    else { $('roles').hidden=true; setRole('teacher'); }
+    else if (isMgr){ $('roles').hidden=false; $('rM').hidden=false; startManager(); setRole(location.hash==='#quan-ly'?'manager':location.hash==='#tong-ket'?'summary':'teacher'); }
+    else { $('roles').hidden=false; $('rM').hidden=true; setRole(location.hash==='#tong-ket'?'summary':'teacher'); }
   });
 }
 }
